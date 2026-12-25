@@ -1,5 +1,4 @@
-[# book-soldiers
-A two-player notebook battle game: mark your page, close the book, and let the ink take out enemy soldiers.](https://hemanthkumar-polineni.github.io/book-soldiers/)
+(https://hemanthkumar-polineni.github.io/book-soldiers/)
 # Book Soldiers
 
 A browser game played on the two pages of a notebook. Blue soldiers hold the left page and red soldiers the right.
