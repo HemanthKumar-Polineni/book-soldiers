@@ -72,7 +72,7 @@ h1,#msg{text-shadow:0 2px 4px #000c}
 </div>
 <footer style="margin-top:14px;text-shadow:0 2px 4px #000c">Created by Hemanth Polineni · <a style="color:inherit" href="https://github.com/HemanthKumar-Polineni" target="_blank" rel="noopener">GitHub</a></footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 let me=null,conn=null,peer=null,incoming=null,link="";
 const $=id=>document.getElementById(id);
@@ -242,27 +242,47 @@ $('close').addEventListener('click',()=>{
 });
 $('count').onchange=()=>{if(army[0].length)$('start').click();};
 const status=t=>{$('net').hidden=false;$('netmsg').textContent=t;};
-function wire(c){
-  conn=c;let queue=Promise.resolve();
-  c.on('open',()=>{status(`Connected. You are ${name[me]}.`);$('copy').hidden=true;if(me===0)$('start').click();});
-  c.on('data',d=>{queue=queue.then(async()=>{
-    if(d.army){incoming=d.army;$('start').click();return;}
-    while(busy)await wait(200);
-    if(turn!==me){mark=d.mark;fold();}
-  });});
-  c.on('close',()=>{conn=null;busy=true;status('Your friend disconnected. Reload to play again.');});
-}
 function online(room){
-  if(!window.Peer){status('Could not load the online service. Check your internet and reload.');return;}
-  me=room?1:0;busy=true;status('Connecting…');
-  peer=new Peer();
-  peer.on('open',id=>{
-    if(room){wire(peer.connect(room,{reliable:true}));return;}
-    link=location.href.split(/[?#]/)[0]+'?room='+id;
-    status('Send this link to your friend: '+link);$('copy').hidden=false;
+  if(!window.mqtt){status('Could not load the online service. Check your internet and reload.');return;}
+  me=room?1:0;busy=true;status('Connecting to the server…');
+  const rnd=()=>Math.random().toString(36).slice(2,10);
+  const id=room||rnd(),myId=rnd(),base='booksoldiers-hp/'+id+'/';
+  const inbox=base+(me?'guest':'host'),other=base+(me?'host':'guest');
+  let guest=null,saved=null,shots=0,seen='',ready=false,timer,queue=Promise.resolve();
+  peer=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'bs-'+myId,clean:false,reconnectPeriod:2000});
+  const post=d=>peer.publish(other,JSON.stringify(d),{qos:1});
+  const link_up={send:d=>{if(d.army){saved=d;saved=JSON.parse(JSON.stringify(d));shots=0;}else shots++;post(d);}};
+  const slow=setTimeout(()=>{if(!ready)status('Cannot reach the server. Try another network, such as mobile data.');},12000);
+  peer.on('connect',()=>peer.subscribe(inbox,{qos:1},err=>{
+    if(err||ready)return;
+    ready=true;clearTimeout(slow);
+    if(me){
+      status('Looking for your friend… ask them to keep their game open.');
+      const hello=()=>post({join:myId});hello();timer=setInterval(hello,3000);
+    }else{
+      link=location.href.split(/[?#]/)[0]+'?room='+id;
+      status('Send this link to your friend, then keep this page open: '+link);$('copy').hidden=false;
+    }
+  }));
+  peer.on('message',(topic,msg)=>{
+    let d;try{d=JSON.parse(msg);}catch(e){return;}
+    if(d.join){
+      if(me)return;
+      if(!guest){guest=d.join;conn=link_up;status('Connected. You are Blue.');$('copy').hidden=true;$('start').click();}
+      else if(d.join===guest&&saved&&!shots)post(saved);
+      return;
+    }
+    queue=queue.then(async()=>{
+      if(d.army){
+        const key=JSON.stringify(d.army);if(key===seen)return;
+        seen=key;clearInterval(timer);conn=link_up;status('Connected. You are Red.');
+        incoming=d.army;$('start').click();return;
+      }
+      shots++;
+      while(busy)await wait(200);
+      if(turn!==me){mark=d.mark;fold();}
+    });
   });
-  peer.on('connection',c=>{if(conn)c.close();else wire(c);});
-  peer.on('error',()=>status('Could not connect. Reload and make a new link.'));
 }
 $('copy').onclick=()=>navigator.clipboard.writeText(link).then(()=>$('copy').textContent='Copied');
 $('mode').onchange=()=>{
