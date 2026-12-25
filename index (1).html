@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book Soldiers</title>
+<meta name="claude:search" content="Book Soldiers is a paper-style game played on an open notebook. Players mark a dot on their own page, close the book, and the ink prints onto the opposite page to knock out enemy soldiers. Play against the computer or a friend.">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--desk:#2f5d50;--text:#fff;--paper:#fdfcf4;--rule:#bfd3e6;--blue:#1d3fa8;--red:#b3202a;--cover:#1c2340;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--desk:#14302a;--paper:#eae7da;color-scheme:dark}}
+:root[data-theme="dark"]{--desk:#14302a;--paper:#eae7da;color-scheme:dark}
+body{margin:0;background:var(--desk);color:var(--text);font-family:Kalam,cursive;text-align:center}
+main{max-width:720px;margin:auto;padding:12px}
+h1{margin:0;font-size:2rem}
+p{margin:6px 0;min-height:3.2em}
+#book{position:relative;display:flex;perspective:1400px;padding:6px;background:var(--cover);border-radius:8px}
+#cover{position:absolute;inset:0;z-index:5;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;background:radial-gradient(circle at 10px 12px,#ddd 5px,#555 7px,transparent 8px) 0 0/22px 26px repeat-y;overflow:hidden;transform-origin:left center;transition:transform .9s,opacity .9s,visibility .9s}
+#cover div{position:relative;background:#fdfcf4;color:#222;border:3px double #222;border-radius:12px;padding:14px 22px;display:flex;flex-direction:column;align-items:center}
+#cover b{font-size:1.8rem}
+#cover.open{transform:rotateY(-120deg);opacity:0;visibility:hidden;pointer-events:none}
+.leaf{flex:1;position:relative;transform-style:preserve-3d;transition:transform .8s ease-in-out}
+#L{transform-origin:right center}#R{transform-origin:left center}
+.leaf svg{display:block;width:100%;background:var(--paper);backface-visibility:hidden;touch-action:manipulation}
+#L svg{border-right:2px solid #555}#R svg{border-left:2px solid #555}
+#book::after{content:"";position:absolute;left:calc(50% - 2px);top:0;bottom:0;width:4px;background:#222;z-index:3;pointer-events:none}
+.back{position:absolute;inset:0;background:var(--cover);transform:rotateY(180deg);backface-visibility:hidden}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+button,select{font:700 1.05rem Kalam,cursive;padding:8px 18px;border-radius:6px;border:2px solid #222;background:#ffd84d;color:#222;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:reduce){.leaf,#cover{transition:none}}
+#book{transition:transform 1.4s cubic-bezier(.4,0,.2,1),background-color .3s 1.3s}
+#cover{left:50%;overflow:visible;transform-style:preserve-3d;border-radius:0 8px 8px 0;box-shadow:4px 4px 0 #eee9d8,7px 7px 0 #1c2340,12px 14px 24px #0007;transition:transform 1.6s cubic-bezier(.45,.05,.3,1),opacity .3s,visibility .3s}
+#cover>svg,#cover>div{backface-visibility:hidden}
+#cover b{font-size:1.4rem}
+#cover i{position:absolute;inset:0;background:var(--paper);border:6px solid var(--cover);transform:rotateY(180deg) translateZ(1px);backface-visibility:hidden}
+#cover.open{transform:rotateY(-180deg);opacity:0;box-shadow:none;transition:transform 1.4s cubic-bezier(.4,0,.2,1),opacity .2s 2.2s,visibility .2s 2.2s}
+#book s{position:absolute;left:50%;right:6px;top:6px;bottom:6px;background:linear-gradient(90deg,#c9c5b4,var(--paper) 18%);transform-origin:left center;z-index:6;visibility:hidden;pointer-events:none}
+#book:has(.open) s{animation:turn 1s 1.2s ease-in-out}
+#book:has(.open) s+s{animation-delay:1.45s}
+@keyframes turn{from{visibility:visible;transform:rotateY(0)}to{visibility:visible;transform:rotateY(-180deg)}}
+#book:not(:has(.open)){transform:translateX(-25%);background:transparent}
+#book:not(:has(.open))::after,#book:not(:has(.open)) .leaf{visibility:hidden}
+#book:has(.open) #L{animation:show 2.2s step-end}
+@keyframes show{from{visibility:hidden}to{visibility:visible}}
+@media(prefers-reduced-motion:reduce){#book,#cover,#cover.open{transition:none}#book s,#book #L{animation:none!important}}
+main:not(:has(.open)) #msg{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){.leaf svg>g{animation:bob 1.6s ease-in-out infinite}.leaf svg>g:nth-of-type(even){animation-delay:-.8s}}
+@keyframes bob{50%{translate:0 -4px}}
+body{min-height:100vh;background:radial-gradient(circle at 20% 25%,#ffffff14,transparent 35%),radial-gradient(circle at 80% 70%,#ffffff10,transparent 40%),repeating-linear-gradient(35deg,#ffffff06 0 2px,transparent 2px 7px),#1f3b33;border:10px solid #9a6a3a;box-sizing:border-box}
+h1,#msg{text-shadow:0 2px 4px #000c}
+</style>
+</head>
+<body>
+<main>
+<h1>Book Soldiers</h1>
+<p id="msg" aria-live="polite">Press Start. Mark a dot on your page where an enemy soldier would mirror, then close the book.</p>
+<div id="net" hidden><span id="netmsg"></span> <button id="copy" hidden>Copy invite link</button></div>
+<div id="book">
+<div id="cover"><i></i><div><b>Book Soldiers</b><small>by Hemanth Polineni</small><svg viewBox="0 0 100 60" width="120" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round"><g stroke="#1d3fa8"><circle cx="22" cy="16" r="7"/><path d="M22 23V40L14 55M22 40L30 55M12 34L38 24"/></g><g stroke="#b3202a"><circle cx="78" cy="16" r="7"/><path d="M78 23V40L70 55M78 40L86 55M88 34L62 24"/></g></svg></div></div>
+<s></s><s></s>
+<div class="leaf" id="L"><svg viewBox="0 0 300 420" aria-label="Blue page"></svg><div class="back"></div></div>
+<div class="leaf" id="R"><svg viewBox="0 0 300 420" aria-label="Red page"></svg><div class="back"></div></div>
+</div>
+<div class="bar">
+<select id="mode" aria-label="Opponent"><option value="cpu">Play the computer</option><option value="two">Two players, same device</option><option value="online">Online with a friend</option></select>
+<select id="count" aria-label="Soldiers per side"><option>5</option><option selected>7</option><option>10</option></select>
+<button id="start">Start</button>
+<button id="close" disabled>Close book</button>
+<button id="mute" aria-pressed="false">Sound on</button>
+<select id="bg" aria-label="Background"><option value="">Chalkboard</option><option value="wood">Wooden desk</option><option value="night">Night battlefield</option><option value="grass">Grass field</option><option value="sky">Sunset sky</option></select>
+</div>
+<footer style="margin-top:14px;text-shadow:0 2px 4px #000c">Created by Hemanth Polineni · <a style="color:inherit" href="https://github.com/HemanthKumar-Polineni" target="_blank" rel="noopener">GitHub</a></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+let me=null,conn=null,peer=null,incoming=null,link="";
+const $=id=>document.getElementById(id);
+const leaf=[$('L'),$('R')],svg=leaf.map(l=>l.querySelector('svg'));
+const name=['Blue','Red'],ink=['var(--blue)','var(--red)'];
+const HIT=22;
+let army=[[],[]],prints=[[],[]],turn=0,mark=null,busy=true,game=0;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const cpu=()=>$('mode').value==='cpu';
+const say=t=>$('msg').textContent=t;
+
+function spread(n){
+  const a=[];
+  while(a.length<n){
+    const p={x:30+Math.random()*240,y:35+Math.random()*350,dead:false};
+    if(a.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>52))a.push(p);
+  }
+  return a;
+}
+function soldier(s,c){
+  return `<g transform="translate(${s.x} ${s.y})" opacity="${s.dead?.45:1}" stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round">
+  <path d="M-8 -13Q0 -24 8 -13Z" fill="${c}"/><circle cy="-10" r="5"/><path d="M0 -5V8M0 8L-7 18M0 8L7 18M-9 3L0 -1L9 2M5 7L14 -8"/>
+  ${s.gen?'<path d="M-10 -19L-12 -31L-5 -25L0 -34L5 -25L12 -31L10 -19Z" fill="#f5b800" stroke="#7a5200" stroke-width="1.5"/>':''}
+  ${s.dead?'<path d="M-15 -18L15 18M15 -18L-15 18" stroke="#111" stroke-width="4"/>':''}</g>`;
+}
+function draw(){
+  svg.forEach((el,i)=>{
+    let h='';
+    h+=`<text x="${i?290:10}" y="20" text-anchor="${i?'end':'start'}" font-size="15" fill="${ink[i]}">${name[i]}: ${army[i].filter(s=>!s.dead).length} alive</text>`;
+    h+=army[i].map(s=>soldier(s,ink[i])).join('');
+    h+=prints[i].map(p=>`<circle cx="${p.x}" cy="${p.y}" r="7" fill="${ink[1-i]}" opacity=".55"/>`).join('');
+    if(mark&&i===turn)h+=`<circle cx="${mark.x}" cy="${mark.y}" r="8" fill="${ink[turn]}"/>`;
+    el.innerHTML=h;
+  });
+}
+function prompt(prefix=''){
+  if(me!==null){say(prefix+(turn===me?`Your turn (${name[me]}): tap your own page.`:'Waiting for your friend’s move…'));return;}
+  say(`${prefix}${name[turn]}’s turn: tap your own page where the ink will mirror onto an enemy.`);
+}
+svg.forEach((el,i)=>el.addEventListener('pointerdown',e=>{
+  if(busy||i!==turn||(me!==null&&turn!==me))return;
+  const r=el.getBoundingClientRect();
+  mark={x:(e.clientX-r.left)*300/r.width,y:(e.clientY-r.top)*420/r.height};
+  $('close').disabled=false;draw();
+}));
+
+async function fold(){
+  const g=game;busy=true;$('close').disabled=true;
+  const l=leaf[turn];
+  l.style.zIndex=2;
+  l.style.transform=`rotateY(${turn?-180:180}deg)`;
+  paper(0);thud(.75);
+  await wait(1200);if(g!==game)return;
+  const p={x:300-mark.x,y:mark.y},foe=1-turn;
+  const hit=army[foe].find(s=>!s.dead&&Math.hypot(s.x-p.x,s.y-p.y)<HIT);
+  if(hit)hit.dead=true;
+  prints[foe].push(p);mark=null;draw();
+  l.style.transform='';
+  setTimeout(()=>{if(g===game){fx(foe,p,hit);hit?boom():tone(300,150,.15,.2);}},750);
+  await wait(900);if(g!==game)return;
+  l.style.zIndex='';
+  const result=hit?`Hit! The ${name[foe]} ${hit.gen?'general':'soldier'} has died. `:'Missed. ';
+  if(hit?.gen||army[foe].every(s=>s.dead)){setTimeout(confetti,900);say(`${result}${name[turn]} wins. Press Start to play again.`);return;}
+  turn=foe;
+  if(cpu()&&turn===1){
+    say(result+'Computer is aiming…');
+    await wait(1400);if(g!==game)return;
+    const live=army[0].filter(s=>!s.dead),t=live[Math.random()*live.length|0];
+    const off=()=>(Math.random()-.5)*64;
+    mark={x:300-t.x+off(),y:t.y+off()};draw();
+    await wait(600);if(g!==game)return;
+    fold();
+  }else{busy=false;prompt(result);}
+}
+$('close').onclick=()=>{if(!busy&&mark){if(conn)conn.send({mark});fold();}};
+$('start').onclick=()=>{
+  if($('mode').value==='online'&&(!conn||(me===1&&!incoming))){say(conn?'Your friend starts the new match.':'Waiting for your friend to join.');return;}
+  game++;
+  const n=+$('count').value;
+  army=incoming||[spread(n),spread(n)];prints=[[],[]];turn=0;mark=null;busy=false;
+  leaf.forEach(l=>{l.style.transform='';l.style.zIndex='';});
+  $('close').disabled=true;$('start').textContent='Restart';
+  army.forEach(a=>a[0].gen=true);
+  if(me===0&&conn)conn.send({army});
+  incoming=null;
+  draw();prompt('Hit the crowned general to win at once. ');
+};
+$('start').addEventListener('click',()=>$('cover').classList.add('open'));
+{
+const P=(x,y)=>[x*60+(x%8?Math.sin(x*7+y*13)*22:0),y*60+(y%7?Math.cos(x*11+y*5)*22:0)];
+let t='';
+for(let x=0;x<8;x++)for(let y=0;y<7;y++){
+  const a=P(x,y),b=P(x+1,y),c=P(x+1,y+1),d=P(x,y+1);
+  [[a,b,c],[a,c,d]].forEach((q,k)=>t+=`<path d="M${q.join('L')}Z" fill="hsl(${((x+y)*27+k*9)%360} 85% ${44+(x*5+y*3+k*7)%18}%)"/>`);
+}
+$('cover').insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 480 420" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:22px;top:0;width:calc(100% - 22px);height:100%">${t}</svg>`);
+}
+$('cover').onclick=()=>$('start').click();
+const scenes={
+  wood:'repeating-linear-gradient(90deg,transparent 0 118px,#0005 118px 121px),repeating-linear-gradient(88deg,#8a5a32 0 9px,#7d4f2b 9px 23px,#94643a 23px 31px)',
+  night:'radial-gradient(#fff 1px,transparent 2px) 0 0/47px 53px,radial-gradient(#fff9 1px,transparent 2px) 19px 31px/71px 67px,linear-gradient(#070b24,#1d2b5c 70%,#2b2430)',
+  grass:'repeating-linear-gradient(100deg,#ffffff0d 0 3px,transparent 3px 11px),repeating-linear-gradient(0deg,#3f7d35 0 60px,#376f2f 60px 120px)',
+  sky:'linear-gradient(#35205e,#b0447a 45%,#e8763a 75%,#7a3b1d)'
+};
+$('bg').onchange=()=>{document.body.style.background=scenes[$('bg').value]||'';};
+let ac,quiet=false;
+function out(node,at,dur,vol){
+  const g=ac.createGain(),t=ac.currentTime+at;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  node.connect(g).connect(ac.destination);node.start(t);node.stop(t+dur);
+}
+function tone(from,to,dur,vol,at=0){
+  if(quiet||!ac)return;
+  const o=ac.createOscillator(),t=ac.currentTime+at;
+  o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  out(o,at,dur,vol);
+}
+function paper(at,dur=.3){
+  if(quiet||!ac)return;
+  const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);
+  for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.sin(Math.PI*k/d.length);
+  const n=ac.createBufferSource(),f=ac.createBiquadFilter();
+  n.buffer=b;f.type='highpass';f.frequency.value=1800;n.connect(f);
+  const g=ac.createGain();g.gain.value=.25;f.connect(g).connect(ac.destination);n.start(ac.currentTime+at);
+}
+function thud(at){tone(140,40,.25,.7,at);}
+function boom(){tone(220,30,.6,.8);paper(0,.5);}
+$('start').addEventListener('click',()=>{
+  try{ac=ac||new AudioContext();ac.resume();}catch(e){}
+  [0,1.2,1.45].forEach(t=>paper(t));
+});
+$('mute').onclick=()=>{quiet=!quiet;$('mute').textContent=quiet?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',quiet);};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fx(i,p,hit){
+  if(calm)return;
+  const add=(tag,at,frames,time)=>{
+    const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const k in at)e.setAttribute(k,at[k]);
+    e.style.transformOrigin=`${p.x}px ${p.y}px`;
+    svg[i].append(e);
+    e.animate(frames,{duration:time,easing:'ease-out',fill:'forwards'}).onfinish=()=>e.remove();
+    return e;
+  };
+  for(let k=0;k<3;k++)add('circle',{cx:p.x,cy:p.y,r:14+k*7,fill:'none',stroke:hit?'#ff7a00':'#777','stroke-width':4},[{scale:.2,opacity:1},{scale:hit?3:1.8,opacity:0}],600+k*200);
+  if(hit)for(let k=0;k<28;k++){
+    const a=Math.random()*6.28,d=30+Math.random()*90;
+    add('circle',{cx:p.x,cy:p.y,r:2+Math.random()*6,fill:['#ffb000','#e8420c','#222'][k%3]},[{translate:'0 0',opacity:1},{translate:`${Math.cos(a)*d}px ${Math.sin(a)*d}px`,opacity:0}],900);
+  }
+  add('text',{x:Math.min(240,Math.max(60,p.x)),y:Math.max(50,p.y-20),'text-anchor':'middle','font-size':hit?44:26,'font-weight':700,fill:hit?'#e8420c':'#555',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},[{scale:.3,opacity:0},{scale:1.25,opacity:1,offset:.3},{scale:1,opacity:1,offset:.75},{translate:'0 -30px',opacity:0}],1300).textContent=hit?'BOOM!':'Miss';
+  if(hit)$('book').animate([0,-12,11,-8,6,-3,0].map(x=>({translate:x+'px 0'})),450);
+}
+function confetti(){
+  if(calm)return;
+  for(let k=0;k<90;k++){
+    const c=document.createElement('div');
+    c.style.cssText=`position:fixed;top:-12px;left:${Math.random()*100}%;width:8px;height:14px;background:hsl(${k*47} 90% 60%);pointer-events:none;z-index:9`;
+    document.body.append(c);
+    c.animate([{transform:'none'},{transform:`translate(${Math.random()*160-80}px,105vh) rotate(${Math.random()*900}deg)`}],{duration:1800+Math.random()*1800,delay:Math.random()*600,fill:'backwards'}).onfinish=()=>c.remove();
+  }
+}
+$('start').addEventListener('click',()=>{
+  if(calm)return;
+  svg.forEach(el=>el.querySelectorAll(':scope>g').forEach((s,k)=>s.animate([{translate:'0 -140px',opacity:0},{translate:'0 8px',opacity:1,offset:.75},{translate:'0 0',opacity:1}],{duration:600,delay:2500+k*120,fill:'backwards'})));
+});
+$('close').addEventListener('click',()=>{
+  if(!calm)$('book').animate([{scale:1},{scale:1.04,offset:.4},{scale:.96,offset:.7},{scale:1}],{duration:450,delay:700});
+});
+$('count').onchange=()=>{if(army[0].length)$('start').click();};
+const status=t=>{$('net').hidden=false;$('netmsg').textContent=t;};
+function wire(c){
+  conn=c;let queue=Promise.resolve();
+  c.on('open',()=>{status(`Connected. You are ${name[me]}.`);$('copy').hidden=true;if(me===0)$('start').click();});
+  c.on('data',d=>{queue=queue.then(async()=>{
+    if(d.army){incoming=d.army;$('start').click();return;}
+    while(busy)await wait(200);
+    if(turn!==me){mark=d.mark;fold();}
+  });});
+  c.on('close',()=>{conn=null;busy=true;status('Your friend disconnected. Reload to play again.');});
+}
+function online(room){
+  if(!window.Peer){status('Could not load the online service. Check your internet and reload.');return;}
+  me=room?1:0;busy=true;status('Connecting…');
+  peer=new Peer();
+  peer.on('open',id=>{
+    if(room){wire(peer.connect(room,{reliable:true}));return;}
+    link=location.href.split(/[?#]/)[0]+'?room='+id;
+    status('Send this link to your friend: '+link);$('copy').hidden=false;
+  });
+  peer.on('connection',c=>{if(conn)c.close();else wire(c);});
+  peer.on('error',()=>status('Could not connect. Reload and make a new link.'));
+}
+$('copy').onclick=()=>navigator.clipboard.writeText(link).then(()=>$('copy').textContent='Copied');
+$('mode').onchange=()=>{
+  if($('mode').value==='online'){online();return;}
+  if(peer){location.href=location.href.split(/[?#]/)[0];return;}
+  if(army[0].length)$('start').click();
+};
+const room=new URLSearchParams(location.search).get('room');
+if(room){$('mode').value='online';online(room);}
+draw();
+</script>
+</body>
+</html>
